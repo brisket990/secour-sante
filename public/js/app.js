@@ -119,7 +119,120 @@ function showAuthTab(tab) {
   } else if (tab === 'register') {
     document.getElementById('tabRegister').classList.add('active');
     document.getElementById('registerForm').classList.remove('hidden');
+  } else if (tab === 'forgot') {
+    document.getElementById('forgotForm').classList.remove('hidden');
+    document.getElementById('forgotEmail').value = document.getElementById('loginEmail').value;
+  } else if (tab === 'reset') {
+    document.getElementById('resetForm').classList.remove('hidden');
   }
+}
+
+// ===== Mot de passe oublié =====
+async function doForgot(e) {
+  e.preventDefault();
+  const ok = document.getElementById('forgotSuccess');
+  const err = document.getElementById('forgotError');
+  ok.classList.add('hidden'); err.classList.add('hidden');
+  try {
+    await api('/api/password/forgot', { method: 'POST', body: JSON.stringify({ email: document.getElementById('forgotEmail').value }) });
+    ok.textContent = 'Demande envoyée. Si ce compte existe, vous recevrez un lien par e-mail, ou l\'administrateur vous l\'enverra.';
+    ok.classList.remove('hidden');
+  } catch (ex) {
+    err.textContent = ex.message;
+    err.classList.remove('hidden');
+  }
+}
+
+// Lien reçu : #reset=<jeton>. Le jeton est retiré de l'adresse dès la lecture.
+let resetTokenValue = null;
+function openResetFromLink() {
+  const m = /^#reset=([\w.-]+)$/.exec(location.hash);
+  if (!m) return false;
+  resetTokenValue = m[1];
+  history.replaceState(null, '', location.pathname + location.search);
+  showAuth();
+  showAuthTab('reset');
+  return true;
+}
+
+function leaveReset() {
+  resetTokenValue = null;
+  showAuthTab('login');
+  if (authToken) checkAuth();
+}
+
+async function doReset(e) {
+  e.preventDefault();
+  const err = document.getElementById('resetError');
+  err.classList.add('hidden');
+  const password = document.getElementById('resetPassword').value;
+  if (password !== document.getElementById('resetConfirm').value) {
+    err.textContent = 'Les deux mots de passe ne sont pas identiques.';
+    err.classList.remove('hidden');
+    return;
+  }
+  try {
+    const r = await api('/api/password/reset', { method: 'POST', body: JSON.stringify({ token: resetTokenValue, password }) });
+    resetTokenValue = null;
+    // Nouvelle connexion avec le nouveau mot de passe, même si une session était ouverte
+    authToken = null; isAdminUser = false; userInfo = null;
+    localStorage.removeItem('token');
+    document.getElementById('resetForm').reset();
+    showAuthTab('login');
+    document.getElementById('loginEmail').value = r.email || '';
+    const info = document.getElementById('loginInfo');
+    info.textContent = 'Mot de passe enregistré. Connectez-vous avec le nouveau.';
+    info.classList.remove('hidden');
+  } catch (ex) {
+    err.textContent = ex.message;
+    err.classList.remove('hidden');
+  }
+}
+
+async function changePassword(e) {
+  e.preventDefault();
+  const err = document.getElementById('pwError');
+  const ok = document.getElementById('pwSuccess');
+  err.classList.add('hidden'); ok.classList.add('hidden');
+  const password = document.getElementById('pwNew').value;
+  if (password !== document.getElementById('pwConfirm').value) {
+    err.textContent = 'Les deux nouveaux mots de passe ne sont pas identiques.';
+    err.classList.remove('hidden');
+    return;
+  }
+  try {
+    await api('/api/password', { method: 'PUT', body: JSON.stringify({ current: document.getElementById('pwCurrent').value, password }) });
+    document.getElementById('passwordForm').reset();
+    ok.classList.remove('hidden');
+  } catch (ex) {
+    err.textContent = ex.message;
+    err.classList.remove('hidden');
+  }
+}
+
+// Admin : lien de réinitialisation à transmettre à la personne
+async function showResetLink(id, name) {
+  try {
+    const { token } = await api(`/api/users/${id}/reset-link`, { method: 'POST' });
+    document.getElementById('resetLinkName').textContent = name;
+    document.getElementById('resetLinkUrl').value = `${location.origin}/#reset=${token}`;
+    document.getElementById('resetLinkCopied').classList.add('hidden');
+    document.getElementById('resetLinkShare').classList.toggle('hidden', !navigator.share);
+    document.getElementById('resetLinkModal').classList.remove('hidden');
+  } catch (err) {
+    alert('Erreur : ' + err.message);
+  }
+}
+
+async function copyResetLink() {
+  const input = document.getElementById('resetLinkUrl');
+  try { await navigator.clipboard.writeText(input.value); }
+  catch { input.select(); document.execCommand('copy'); }
+  document.getElementById('resetLinkCopied').classList.remove('hidden');
+}
+
+function shareResetLink() {
+  navigator.share({ title: 'SMUR Beaujon', text: 'Lien pour choisir un nouveau mot de passe (valable 24 h) :', url: document.getElementById('resetLinkUrl').value }).catch(() => {});
 }
 
 async function doLoginUser(e) {
@@ -508,6 +621,7 @@ async function loadUsers() {
           <option value="user" ${u.role === 'user' ? 'selected' : ''}>User</option>
           <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
         </select>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="showResetLink(${u.id}, this.dataset.name)" data-name="${esc(u.prenom)} ${esc(u.nom)}"><i class="ph ph-key"></i> Lien mot de passe</button>
         <button type="button" class="btn btn-sm btn-danger" onclick="if(confirm('Supprimer définitivement ${esc(u.prenom)} ${esc(u.nom)} ?')) deleteUser(${u.id})"><i class="ph ph-trash"></i> Supprimer</button>
       </div>
       <details class="access">
@@ -882,6 +996,9 @@ async function loadProfile() {
   document.getElementById('profPrenom').value = p.prenom || '';
   document.getElementById('profEmail').value = p.email || '';
   document.getElementById('profAph').value = p.aph || '';
+  document.getElementById('pwEmail').value = p.email || '';
+  document.getElementById('pwError').classList.add('hidden');
+  document.getElementById('pwSuccess').classList.add('hidden');
 }
 
 async function saveProfile(e) {
@@ -1015,4 +1132,5 @@ async function deleteProtocol(id) {
   loadProtocols();
 }
 
-checkAuth();
+if (!openResetFromLink()) checkAuth();
+window.addEventListener('hashchange', openResetFromLink);

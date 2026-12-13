@@ -186,8 +186,81 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', db: process.env.TURSO_DATABASE_URL ? 'turso' : 'local' });
 });
 
+// ===== Mot de passe oublié =====
+// Lien de réinitialisation : jeton signé valable 24 h, à usage unique. Il porte une
+// empreinte du mot de passe actuel, il ne marche donc plus une fois celui-ci changé.
+// Adresse des liens envoyés par e-mail : fixe (jamais l'en-tête Host de la requête,
+// qu'un tiers pourrait falsifier pour détourner le lien).
+const PUBLIC_URL = (process.env.PUBLIC_URL || 'https://readirect.xothiques.duckdns.org').replace(/\/$/, '');
+const MIN_PASSWORD = 6;
+const pwStamp = user => crypto.createHash('sha256').update(String(user.password)).digest('hex').slice(0, 16);
+const resetToken = user => signToken({ scope: 'pw-reset', id: user.id, pw: pwStamp(user) }, '24h');
+const lastForgot = new Map(); // email -> heure de la dernière demande (anti-répétition)
+
+// Toujours la même réponse, que le compte existe ou non.
+app.post('/api/password/forgot', async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!email) return res.status(400).json({ error: 'Indiquez votre email' });
+  const answer = { success: true };
+  const now = Date.now();
+  if (now - (lastForgot.get(email) || 0) < 10 * 60 * 1000) return res.json(answer);
+  lastForgot.set(email, now);
+  const user = await get('SELECT id, nom, prenom, email, password, status FROM users WHERE lower(email) = ?', [email]);
+  if (!user || user.status !== 'approved') return res.json(answer);
+  let mailed = false;
+  if (transporter) {
+    try {
+      await transporter.sendMail({
+        from: `"SMUR Beaujon" <${process.env.SMTP_USER || 'noreply@readirect.app'}>`,
+        to: user.email,
+        subject: '[SMUR Beaujon] Nouveau mot de passe',
+        text: `Bonjour ${user.prenom},\n\nPour choisir un nouveau mot de passe, ouvrez ce lien (valable 24 heures) :\n${PUBLIC_URL}/#reset=${resetToken(user)}\n\nSi vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas.`,
+      });
+      mailed = true;
+    } catch { /* l'admin est prévenu ci-dessous */ }
+  }
+  await run('INSERT INTO messages (name, email, subject, message) VALUES (?, ?, ?, ?)', [
+    `${user.prenom} ${user.nom}`, user.email, 'Mot de passe oublié',
+    mailed
+      ? 'A demandé un nouveau mot de passe. Un lien lui a été envoyé par e-mail. S\'il ne le reçoit pas : Utilisateurs, puis « Lien mot de passe » sur sa fiche.'
+      : 'A demandé un nouveau mot de passe. Pour lui envoyer un lien : Utilisateurs, puis « Lien mot de passe » sur sa fiche.',
+  ]);
+  res.json(answer);
+});
+
+app.post('/api/password/reset', async (req, res) => {
+  const t = verifyToken(String(req.body?.token || ''), 'pw-reset');
+  const password = String(req.body?.password || '');
+  if (!t) return res.status(400).json({ error: 'Lien expiré ou invalide : demandez-en un nouveau.' });
+  if (password.length < MIN_PASSWORD) return res.status(400).json({ error: `${MIN_PASSWORD} caractères minimum` });
+  const user = await get('SELECT id, email, password FROM users WHERE id = ?', [t.id]);
+  if (!user || pwStamp(user) !== t.pw) return res.status(400).json({ error: 'Ce lien a déjà servi : demandez-en un nouveau.' });
+  await run('UPDATE users SET password = ? WHERE id = ?', [hashPw(password), user.id]);
+  res.json({ success: true, email: user.email });
+});
+
+// L'admin crée un lien à transmettre lui-même (SMS, WhatsApp...) : l'adresse du
+// site est ajoutée par la page, qui la connaît.
+app.post('/api/users/:id/reset-link', requireAuth, async (req, res) => {
+  const user = await get('SELECT id, password FROM users WHERE id = ?', [req.params.id]);
+  if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' });
+  res.json({ token: resetToken(user) });
+});
+
 // Protect all /api/ routes below (user must be logged in)
 app.use('/api', requireAnyAuth);
+
+// Changement de mot de passe par l'utilisateur connecté
+app.put('/api/password', async (req, res) => {
+  const current = String(req.body?.current || '');
+  const password = String(req.body?.password || '');
+  const user = await get('SELECT id, password FROM users WHERE email = ?', [req.auth.email]);
+  if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' });
+  if (!verifyPw(current, user.password)) return res.status(400).json({ error: 'Mot de passe actuel incorrect' });
+  if (password.length < MIN_PASSWORD) return res.status(400).json({ error: `Nouveau mot de passe : ${MIN_PASSWORD} caractères minimum` });
+  await run('UPDATE users SET password = ? WHERE id = ?', [hashPw(password), user.id]);
+  res.json({ success: true });
+});
 
 // Profil de l'utilisateur connecte (le compte admin par mot de passe n'en a pas)
 app.get('/api/profile', async (req, res) => {

@@ -40,7 +40,28 @@
         <div class="form-group"><label for="loginEmail">Email</label><input type="email" id="loginEmail" required placeholder="prenom.nom@aphp.fr" autocomplete="username"></div>
         <div class="form-group"><label for="loginPassword">Mot de passe</label><input type="password" id="loginPassword" required autocomplete="current-password"></div>
         <p id="loginError" class="auth-error hidden"></p>
+        <p id="loginInfo" class="auth-success hidden"></p>
         <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
+        <button type="button" class="auth-link" onclick="showAuthTab('forgot')">Mot de passe oublié ?</button>
+      </form>
+      <!-- Mot de passe oublié -->
+      <form id="forgotForm" class="auth-form hidden" onsubmit="doForgot(event)">
+        <p class="auth-intro">Indiquez l'email de votre compte. Vous recevrez un lien pour choisir un nouveau mot de passe, ou l'administrateur vous l'enverra.</p>
+        <div class="form-group"><label for="forgotEmail">Email</label><input type="email" id="forgotEmail" required placeholder="prenom.nom@aphp.fr" autocomplete="username"></div>
+        <p id="forgotError" class="auth-error hidden"></p>
+        <p id="forgotSuccess" class="auth-success hidden"></p>
+        <button type="submit" class="btn btn-primary btn-block">Demander un nouveau mot de passe</button>
+        <button type="button" class="auth-link" onclick="showAuthTab('login')">Retour à la connexion</button>
+      </form>
+      <!-- Nouveau mot de passe (lien de réinitialisation) -->
+      <form id="resetForm" class="auth-form hidden" onsubmit="doReset(event)">
+        <p class="auth-intro">Choisissez votre nouveau mot de passe.</p>
+        <input type="email" id="resetEmail" autocomplete="username" hidden>
+        <div class="form-group"><label for="resetPassword">Nouveau mot de passe</label><input type="password" id="resetPassword" required minlength="6" autocomplete="new-password"><small class="form-help">6 caractères minimum.</small></div>
+        <div class="form-group"><label for="resetConfirm">Confirmez-le</label><input type="password" id="resetConfirm" required minlength="6" autocomplete="new-password"></div>
+        <p id="resetError" class="auth-error hidden"></p>
+        <button type="submit" class="btn btn-primary btn-block">Enregistrer le mot de passe</button>
+        <button type="button" class="auth-link" onclick="leaveReset()">Retour à la connexion</button>
       </form>
       <!-- Inscription -->
       <form id="registerForm" class="auth-form hidden" onsubmit="doRegister(event)">
@@ -441,6 +462,20 @@
             <div id="profileSuccess" class="contact-success hidden"><i class="ph ph-check-circle"></i> Profil enregistré.</div>
           </form>
         </div>
+        <div class="surface narrow pw-box">
+          <h3><i class="ph ph-key"></i> Changer mon mot de passe</h3>
+          <form id="passwordForm" onsubmit="changePassword(event)">
+            <input type="email" id="pwEmail" autocomplete="username" hidden>
+            <div class="form-group"><label for="pwCurrent">Mot de passe actuel</label><input type="password" id="pwCurrent" required autocomplete="current-password"></div>
+            <div class="form-row">
+              <div class="form-group"><label for="pwNew">Nouveau mot de passe</label><input type="password" id="pwNew" required minlength="6" autocomplete="new-password"><small class="form-help">6 caractères minimum.</small></div>
+              <div class="form-group"><label for="pwConfirm">Confirmez-le</label><input type="password" id="pwConfirm" required minlength="6" autocomplete="new-password"></div>
+            </div>
+            <p class="auth-error hidden" id="pwError"></p>
+            <div class="form-actions"><button type="submit" class="btn btn-primary">Changer le mot de passe</button></div>
+            <div id="pwSuccess" class="contact-success hidden"><i class="ph ph-check-circle"></i> Mot de passe changé.</div>
+          </form>
+        </div>
       </div>
 
       <!-- À propos -->
@@ -501,6 +536,22 @@
   </div>
 
   <!-- Période de vacances (information) -->
+  <div id="resetLinkModal" class="modal sheet hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2>Lien mot de passe</h2>
+        <button class="modal-close" type="button" onclick="closeModal('resetLinkModal')" aria-label="Fermer"><i class="ph ph-x"></i></button>
+      </div>
+      <p class="reset-intro">Envoyez ce lien à <strong id="resetLinkName"></strong> (SMS, WhatsApp, mail). Il permet de choisir un nouveau mot de passe, une seule fois, pendant 24 heures. Ne le donnez qu'à cette personne.</p>
+      <input type="text" id="resetLinkUrl" class="reset-url" readonly aria-label="Lien">
+      <p class="auth-success hidden" id="resetLinkCopied">Lien copié.</p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" onclick="copyResetLink()"><i class="ph ph-copy"></i> Copier</button>
+        <button type="button" class="btn btn-primary hidden" id="resetLinkShare" onclick="shareResetLink()"><i class="ph ph-share-network"></i> Partager</button>
+      </div>
+    </div>
+  </div>
+
   <div id="vacationModal" class="modal sheet hidden">
     <div class="modal-panel">
       <div class="modal-header">
