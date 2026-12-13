@@ -123,6 +123,13 @@ h1, h2, h3, h4 { line-height: 1.25; letter-spacing: -0.01em; }
 .auth-tab.active { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
 .auth-error, .auth-success { font-size: 0.85rem; border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 12px; }
 .auth-error { background: var(--red-soft); color: var(--red); }
+.auth-link { display: block; margin: 14px auto 0; background: none; border: 0; padding: 6px; font: inherit; font-size: 0.88rem; font-weight: 600; color: var(--accent); cursor: pointer; }
+.auth-intro { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 14px; }
+.pw-box { margin-top: 16px; }
+.pw-box h3 { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; margin-bottom: 16px; }
+.reset-intro { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 12px; }
+.reset-intro strong { color: var(--text); }
+.reset-url { width: 100%; font-family: var(--mono); font-size: 0.8rem; margin-bottom: 12px; padding: 10px 12px; color: var(--text); background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); }
 .auth-success { background: var(--green-soft); color: var(--green); }
 .auth-admin-link { text-align: center; margin-top: 16px; font-size: 0.85rem; }
 .auth-admin-link a { color: var(--text-muted); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
