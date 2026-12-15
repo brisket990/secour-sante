@@ -222,8 +222,8 @@ app.post('/api/password/forgot', async (req, res) => {
   await run('INSERT INTO messages (name, email, subject, message) VALUES (?, ?, ?, ?)', [
     `${user.prenom} ${user.nom}`, user.email, 'Mot de passe oublié',
     mailed
-      ? 'A demandé un nouveau mot de passe. Un lien lui a été envoyé par e-mail. S\'il ne le reçoit pas : Utilisateurs, puis « Lien mot de passe » sur sa fiche.'
-      : 'A demandé un nouveau mot de passe. Pour lui envoyer un lien : Utilisateurs, puis « Lien mot de passe » sur sa fiche.',
+      ? 'A demandé un nouveau mot de passe. Un lien lui a été envoyé par e-mail. S\'il ne le reçoit pas : Utilisateurs, puis « Mot de passe » sur sa fiche.'
+      : 'A demandé un nouveau mot de passe. Pour lui envoyer un lien : Utilisateurs, puis « Mot de passe » sur sa fiche.',
   ]);
   res.json(answer);
 });
@@ -245,6 +245,16 @@ app.post('/api/users/:id/reset-link', requireAuth, async (req, res) => {
   const user = await get('SELECT id, password FROM users WHERE id = ?', [req.params.id]);
   if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' });
   res.json({ token: resetToken(user) });
+});
+
+// L'admin choisit lui-même le nouveau mot de passe d'un compte
+app.put('/api/users/:id/password', requireAuth, async (req, res) => {
+  const password = String(req.body?.password || '');
+  if (password.length < MIN_PASSWORD) return res.status(400).json({ error: `${MIN_PASSWORD} caractères minimum` });
+  const user = await get('SELECT id FROM users WHERE id = ?', [req.params.id]);
+  if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' });
+  await run('UPDATE users SET password = ? WHERE id = ?', [hashPw(password), user.id]);
+  res.json({ success: true });
 });
 
 // Protect all /api/ routes below (user must be logged in)

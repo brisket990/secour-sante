@@ -211,16 +211,43 @@ async function changePassword(e) {
 }
 
 // Admin : lien de réinitialisation à transmettre à la personne
+let resetUserId = null;
+
+async function loadResetLink() {
+  const { token } = await api(`/api/users/${resetUserId}/reset-link`, { method: 'POST' });
+  document.getElementById('resetLinkUrl').value = `${location.origin}/#reset=${token}`;
+  document.getElementById('resetLinkCopied').classList.add('hidden');
+}
+
 async function showResetLink(id, name) {
   try {
-    const { token } = await api(`/api/users/${id}/reset-link`, { method: 'POST' });
+    resetUserId = id;
+    await loadResetLink();
     document.getElementById('resetLinkName').textContent = name;
-    document.getElementById('resetLinkUrl').value = `${location.origin}/#reset=${token}`;
-    document.getElementById('resetLinkCopied').classList.add('hidden');
+    document.getElementById('adminPwInput').value = '';
+    document.getElementById('adminPwError').classList.add('hidden');
+    document.getElementById('adminPwSuccess').classList.add('hidden');
     document.getElementById('resetLinkShare').classList.toggle('hidden', !navigator.share);
     document.getElementById('resetLinkModal').classList.remove('hidden');
   } catch (err) {
     alert('Erreur : ' + err.message);
+  }
+}
+
+// Admin : mot de passe choisi directement. Le lien affiché est refait, l'ancien
+// ne valant plus après un changement de mot de passe.
+async function adminSetPassword(e) {
+  e.preventDefault();
+  const err = document.getElementById('adminPwError');
+  const ok = document.getElementById('adminPwSuccess');
+  err.classList.add('hidden'); ok.classList.add('hidden');
+  try {
+    await api(`/api/users/${resetUserId}/password`, { method: 'PUT', body: JSON.stringify({ password: document.getElementById('adminPwInput').value }) });
+    ok.classList.remove('hidden');
+    await loadResetLink();
+  } catch (ex) {
+    err.textContent = ex.message;
+    err.classList.remove('hidden');
   }
 }
 
@@ -621,7 +648,7 @@ async function loadUsers() {
           <option value="user" ${u.role === 'user' ? 'selected' : ''}>User</option>
           <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
         </select>
-        <button type="button" class="btn btn-sm btn-secondary" onclick="showResetLink(${u.id}, this.dataset.name)" data-name="${esc(u.prenom)} ${esc(u.nom)}"><i class="ph ph-key"></i> Lien mot de passe</button>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="showResetLink(${u.id}, this.dataset.name)" data-name="${esc(u.prenom)} ${esc(u.nom)}"><i class="ph ph-key"></i> Mot de passe</button>
         <button type="button" class="btn btn-sm btn-danger" onclick="if(confirm('Supprimer définitivement ${esc(u.prenom)} ${esc(u.nom)} ?')) deleteUser(${u.id})"><i class="ph ph-trash"></i> Supprimer</button>
       </div>
       <details class="access">

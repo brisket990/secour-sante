@@ -539,10 +539,21 @@
   <div id="resetLinkModal" class="modal sheet hidden">
     <div class="modal-panel">
       <div class="modal-header">
-        <h2>Lien mot de passe</h2>
+        <h2>Mot de passe de <span id="resetLinkName"></span></h2>
         <button class="modal-close" type="button" onclick="closeModal('resetLinkModal')" aria-label="Fermer"><i class="ph ph-x"></i></button>
       </div>
-      <p class="reset-intro">Envoyez ce lien à <strong id="resetLinkName"></strong> (SMS, WhatsApp, mail). Il permet de choisir un nouveau mot de passe, une seule fois, pendant 24 heures. Ne le donnez qu'à cette personne.</p>
+      <form class="admin-pw" onsubmit="adminSetPassword(event)">
+        <h3>Définir un nouveau mot de passe</h3>
+        <p class="reset-intro">Vous le choisissez et le communiquez à la personne. Elle pourra le changer ensuite dans Mon profil.</p>
+        <div class="admin-pw-row">
+          <input type="text" id="adminPwInput" class="reset-url" minlength="6" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="6 caractères minimum" aria-label="Nouveau mot de passe">
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </div>
+        <p class="auth-error hidden" id="adminPwError"></p>
+        <p class="auth-success hidden" id="adminPwSuccess">Mot de passe enregistré. L'ancien ne fonctionne plus.</p>
+      </form>
+      <h3 class="admin-pw-or">Ou envoyer un lien</h3>
+      <p class="reset-intro">La personne choisit elle-même son mot de passe avec ce lien (SMS, WhatsApp, mail), une seule fois, pendant 24 heures. Ne le donnez qu'à elle.</p>
       <input type="text" id="resetLinkUrl" class="reset-url" readonly aria-label="Lien">
       <p class="auth-success hidden" id="resetLinkCopied">Lien copié.</p>
       <div class="form-actions">
