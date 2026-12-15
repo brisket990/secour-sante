@@ -710,3 +710,8 @@ body.dark .sheet-option.vac i:first-child { color: #6fd6a0; }
 /* Barre du haut sur mobile : bouton « + » sans texte pour laisser le titre entier */
 .hide-sm { display: inline; }
 @media (max-width: 768px) { .hide-sm { display: none; } #addBtn { padding: 6px 10px; } }
+.admin-pw { margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.admin-pw h3, .admin-pw-or { font-size: 0.95rem; margin-bottom: 6px; }
+.admin-pw-row { display: flex; gap: 8px; }
+.admin-pw-row .reset-url { margin-bottom: 0; flex: 1; min-width: 0; font-size: 0.95rem; }
+.admin-pw .auth-error, .admin-pw .auth-success { margin: 10px 0 0; }
