@@ -50,7 +50,7 @@ function toggleSidebar() {
 
 function showView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  document.querySelectorAll('.nav-item, .tab-item').forEach(n => n.classList.toggle('active', n.dataset.view === name));
+  document.querySelectorAll('.nav-item, .tab-item').forEach(n => n.classList.toggle('active', n.dataset.view === (name === 'check2027' ? 'checklist' : name)));
   document.getElementById(`view-${name}`).classList.add('active');
   window.scrollTo(0, 0);
   if (name === 'hospitals') loadHospitals();
@@ -63,6 +63,7 @@ function showView(name) {
   if (name === 'desiderata') loadDesiderata();
   if (name === 'planning') loadPlanning();
   if (name === 'overtime') loadOvertime();
+  if (['check2027', 'bio', 'garde'].includes(name)) loadGoogleForm(name);
   if (window.innerWidth <= 768) {
     document.getElementById('sidebar').classList.remove('open');
     document.getElementById('sidebarOverlay').classList.remove('open');
@@ -324,6 +325,7 @@ function updateAdminUI() {
 // Menus que l'admin peut masquer pour un utilisateur (clés = data-view)
 const ACCESS_MENUS = [
   ['hospitals', 'Hôpitaux'], ['recherche', 'Recherche rapide'], ['checklist', 'Check-list'], ['overtime', 'Dépassement horaire'],
+  ['bio', 'Bio-nettoyage'], ['garde', 'Changement de garde'],
   ['grandegarde', 'Grande garde'], ['desiderata', 'Desiderata'], ['contact', 'Proposer une modification'],
 ];
 let userAccess = { hidden: [], planner: false };
@@ -343,7 +345,7 @@ async function refreshAccess() {
   document.getElementById('navPlanning').classList.toggle('hidden', !userAccess.planner);
   // Si la vue affichée vient d'être masquée, on bascule sur le premier menu visible
   const active = document.querySelector('.view.active')?.id.replace('view-', '');
-  const blocked = userAccess.hidden.includes(active) || (active === 'planning' && !userAccess.planner);
+  const blocked = userAccess.hidden.includes(active === 'check2027' ? 'checklist' : active) || (active === 'planning' && !userAccess.planner);
   if (blocked) {
     const first = document.querySelector('.sidebar-nav .nav-item[data-view]:not(.hidden)');
     if (first) showView(first.dataset.view);
@@ -977,6 +979,7 @@ window.handleBack = function () {
   if (!onAuth) {
     const active = document.querySelector('.view.active')?.id.replace('view-', '');
     if (active === 'checklist' && window.Checklist?.back()) return true;
+    if (['check2027', 'bio', 'garde'].includes(active) && !userAccess.hidden.includes('checklist')) { showView('checklist'); return true; }
     if (active === 'hospitals' && document.querySelector('.panel-detail.has-selected')) { backToList(); return true; }
     const home = userAccess.hidden.includes('hospitals')
       ? document.querySelector('.tab-item[data-view]:not(.hidden)')?.dataset.view

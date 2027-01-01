@@ -73,3 +73,10 @@
 .ot-result.none { background: var(--hover-bg); color: var(--text-muted); font-weight: 500; font-size: 0.88rem; }
 .cl .cl-pick.hidden { display: none; }
 @media (max-width: 380px) { #view-overtime .cl-row2 { grid-template-columns: 1fr; } }
+
+/* Formulaires courts (js/forms.js) et anciennes check-lists rangées à part */
+.gf-check { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--input-bg); font-size: 0.92rem; cursor: pointer; }
+.gf-check input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--accent); }
+.cl-old summary h3 { color: var(--text-muted); font-weight: 600; }
+.cl-old .cl-pick { box-shadow: none; }
+.cl-old .cl-pick b { font-size: 1.1rem; }
