@@ -123,6 +123,12 @@
       <a class="nav-item" href="#" data-view="overtime" onclick="return showView('overtime')">
         <i class="ph ph-clock-clockwise nav-icon"></i><span>Dépassement horaire</span>
       </a>
+      <a class="nav-item" href="#" data-view="bio" onclick="return showView('bio')">
+        <i class="ph ph-spray-bottle nav-icon"></i><span>Bio-nettoyage</span>
+      </a>
+      <a class="nav-item" href="#" data-view="garde" onclick="return showView('garde')">
+        <i class="ph ph-swap nav-icon"></i><span>Changement de garde</span>
+      </a>
       <a class="nav-item" href="#" data-view="desiderata" onclick="return showView('desiderata')">
         <i class="ph ph-calendar-check nav-icon"></i><span>Desiderata</span>
       </a>
@@ -285,8 +291,16 @@
             <h2>Quel formulaire ?</h2>
             <p>Il s'ouvre ensuite pré-rempli dans le navigateur.</p>
           </div>
-          <div class="cl-menu" id="cl-picks"></div>
-          <button class="cl-pick access-item" type="button" data-view="overtime" onclick="showView('overtime')"><b>Dépassement horaire</b><span>Heures supplémentaires en fin de service</span></button>
+          <div class="cl-menu">
+            <button class="cl-pick" type="button" onclick="showView('check2027')"><b>Check-list 2027</b><span>Prise de service, ambulance ou VRIM</span></button>
+            <button class="cl-pick access-item" type="button" data-view="overtime" onclick="showView('overtime')"><b>Dépassement horaire</b><span>Heures supplémentaires en fin de service</span></button>
+            <button class="cl-pick access-item" type="button" data-view="bio" onclick="showView('bio')"><b>Bio-nettoyage</b><span>Hebdomadaire ou spécifique</span></button>
+            <button class="cl-pick access-item" type="button" data-view="garde" onclick="showView('garde')"><b>Changement de garde</b><span>Échange avec un collègue, 7 jours avant</span></button>
+          </div>
+          <details class="cl-old">
+            <summary><h3>Anciennes check-lists</h3><span class="cl-chev" aria-hidden="true"></span></summary>
+            <div class="cl-body cl-menu" id="cl-picks"></div>
+          </details>
         </div>
         <div class="cl-wrap" id="cl-app" hidden>
           <button class="cl-back" id="cl-backBtn" type="button"><i class="ph ph-caret-left"></i> Changer de check-list</button>
@@ -310,6 +324,11 @@
           </div>
         </div>
       </div>
+
+      <!-- Formulaires courts, construits par js/forms.js -->
+      <div id="view-check2027" class="view cl"></div>
+      <div id="view-bio" class="view cl"></div>
+      <div id="view-garde" class="view cl"></div>
 
       <!-- Desiderata (agent) -->
       <div id="view-desiderata" class="view">
@@ -415,7 +434,10 @@
               <div class="cl-field"><label for="otDate">Date</label><input type="date" id="otDate"></div>
             </div>
             <div class="cl-field"><span class="cl-lbl">Amplitude horaire</span><div class="cl-chips" id="otShift"></div></div>
-            <div class="cl-field">
+            <div class="cl-field hidden" id="otPlanField"><label for="otPlan">Horaire et motif</label><input type="text" id="otPlan" placeholder="9h-17h, visite médicale" autocomplete="off"></div>
+            <div class="cl-field"><span class="cl-lbl">Garde posée sur</span><div class="cl-chips" id="otSource"></div></div>
+            <div class="cl-field hidden" id="otDurField"><label for="otDur">Durée du dépassement</label><input type="time" id="otDur"><small class="form-help">En heures et minutes : 01:30 pour 1h30.</small></div>
+            <div class="cl-field" id="otEndField">
               <label for="otEnd">Heure de fin de service réelle</label>
               <input type="time" id="otEnd">
               <small class="form-help" id="otEndHelp"></small>
@@ -432,6 +454,7 @@
               </select>
             </div>
             <div class="cl-field hidden" id="otOtherField"><label for="otOther">Préciser le motif</label><input type="text" id="otOther"></div>
+            <div class="cl-field"><label for="otDrm">Numéro DRM</label><input type="text" id="otDrm" autocomplete="off"></div>
           </section>
           <div class="cl-bar">
             <a class="cl-go" id="otGo" href="#" aria-disabled="true">Ouvrir le formulaire</a>
@@ -689,5 +712,6 @@
   <script src="js/checklist.js"></script>
   <script src="js/desiderata.js"></script>
   <script src="js/overtime.js"></script>
+  <script src="js/forms.js"></script>
 </body>
 </html>

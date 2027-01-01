@@ -136,7 +136,7 @@ const val=name=>{const c=view.querySelector(`input[name="${CSS.escape(name)}"]:c
 const qv=q=>q.type==="chips"?val("cl_q_"+q.k):($("q_"+q.k).value||"").trim();
 
 /* menu */
-$("picks").innerHTML=Object.entries({umh:{label:"UMH",sub:"Ambulance de réanimation (BJN 02, 03, 04)"},vl:{label:"VL",sub:"Véhicule léger (VRIM, BJN 01)"}})
+$("picks").innerHTML=Object.entries({umh:{label:"UMH (ancienne)",sub:"Ambulance de réanimation (BJN 02, 03, 04)"},vl:{label:"VL (ancienne)",sub:"Véhicule léger (VRIM, BJN 01)"}})
   .map(([k,m])=>`<button class="cl-pick" type="button" data-k="${k}"${FORMS[k]?"":" disabled"}><b>${m.label}</b><span>${FORMS[k]?m.sub:m.sub+" · bientôt disponible"}</span></button>`).join("");
 $("picks").addEventListener("click",e=>{const b=e.target.closest(".cl-pick");if(b&&!b.disabled)open(b.dataset.k)});
 $("backBtn").addEventListener("click",()=>goBack());
